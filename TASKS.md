@@ -11,7 +11,7 @@
 
 ## Next
 
-- [ ] maplibre-gl 5.24 → ≥6.4.1 for the critical XSS sanitizer bypass (GHSA-jrc7-96c5-q579; no 5.x fix, latest 6.20). Major upgrade on its own branch: check MapShell, `style.ts`, the deck.gl `MapboxOverlay` interleave and the e2e pixel probes; full e2e before merge. Smaller transitive advisories (OpenNext/wrangler build tooling, duckdb-wasm `qs`) ride along with their own upgrades. #security
+- [x] maplibre-gl critical XSS (GHSA-jrc7-96c5-q579): the advisory now lists 5.24.1 as fixed, so a patch bump closed it, no 6.x major (2026-12-01).
 - [x] consent.test.ts local failures: Node 25+'s own global localStorage shadowed jsdom's; tests/unit/setup.ts now uses jsdom's (c77e46d, 2026-12-01).
 - [ ] (owner) Inbound Hormuz exposure — **plan ready, owner's OK**: say go or not
   - The blocker named in Later is gone: the importer-wide wildcard shipped in S5 (`07a3677`, `src/lib/scenarios/shares.ts`: pair beats wildcards, then max of exporter- and importer-wide). What is missing is **data**: `disruption_route.parquet` has no importer-wide rows, and the routing script still says "imports into the Gulf from outside are out of scope" (a 2026-09-11 call).

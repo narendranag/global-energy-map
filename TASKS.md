@@ -30,6 +30,7 @@
 - [ ] Announce: `docs/announce/` is drafted and re-verified (2026-09-21) but headed "DO NOT PUBLISH YET"; publishing is the maintainer's call #launch
 - [ ] Scheduled refresh: run `scripts/refresh/monthly.sh` by hand once, then load `scripts/refresh/space.marain.energymap.refresh.plist` into launchd (see `docs/refresh.md`) #data
 - [ ] Data-year judgement calls in `scripts/transform/build_disruption_routing.py` (Malacca headline year, Suez/Bab el-Mandeb LNG 2018 vintage, Keystone/Enbridge/CPC vintages, Argus/Reuters rows inferred): confirm or reverse each #data
+- [ ] Port the app from Next 16 + OpenNext to the new stack (target: ssr, TanStack Start): see `~/claude-computer/docs/DEV-GUIDELINES.md` "Build targets" and `templates/ssr` (from claude-computer, owner 2026-12-01).
 
 ## Later
 

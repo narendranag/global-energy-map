@@ -12,7 +12,7 @@
 ## Next
 
 - [ ] maplibre-gl 5.24 → ≥6.4.1 for the critical XSS sanitizer bypass (GHSA-jrc7-96c5-q579; no 5.x fix, latest 6.20). Major upgrade on its own branch: check MapShell, `style.ts`, the deck.gl `MapboxOverlay` interleave and the e2e pixel probes; full e2e before merge. Smaller transitive advisories (OpenNext/wrangler build tooling, duckdb-wasm `qs`) ride along with their own upgrades. #security
-- [ ] `tests/unit/analytics/consent.test.ts` fails 2 tests locally on main (`expected 'denied' to be null`; `localStorage.clear` undefined) — a test-environment `localStorage` problem, not app code; CI was green on 3798e8f, so check whether it is local-Node only before fixing. #test
+- [x] consent.test.ts local failures: Node 25+'s own global localStorage shadowed jsdom's; tests/unit/setup.ts now uses jsdom's (c77e46d, 2026-12-01).
 - [ ] (owner) Inbound Hormuz exposure — **plan ready, owner's OK**: say go or not
   - The blocker named in Later is gone: the importer-wide wildcard shipped in S5 (`07a3677`, `src/lib/scenarios/shares.ts`: pair beats wildcards, then max of exporter- and importer-wide). What is missing is **data**: `disruption_route.parquet` has no importer-wide rows, and the routing script still says "imports into the Gulf from outside are out of scope" (a 2026-09-11 call).
   - What: importer-wide rows for `hormuz` and `hormuz_lng` — KWT, BHR, QAT, IRQ, IRN at 1.00 (no ports outside the strait); SAU and ARE partial (Red Sea / Fujairah receive part of their imports), each sourced or marked ESTIMATE as KAZ→DEU is. The 54 intra-Gulf share-0 pairs keep winning, so Gulf-to-Gulf trade stays at zero. Biggest real flow this reveals: Kuwait's LNG imports at Al Zour.

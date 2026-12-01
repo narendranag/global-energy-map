@@ -1,0 +1,30 @@
+# .github/ci/config — this repo's CI tuning, sourced by scripts/ci-*.sh, test-change.sh and e2e-deploy.sh.
+# The fleet's ci-sync never overwrites it (docs/CI.md rule 12). Plain shell: assignments only.
+#
+# FLEET_CI is the version of the shared CI files (scripts/, the workflow, the pre-push hook) this repo carries.
+FLEET_CI=2
+#
+# The folder that holds the app (package.json, justfile, playwright config) when it is not the repo root, e.g. a Jekyll
+# site with the app in studio/. The git-level files (this config, scripts/ci-lib.sh, ci-green.sh, test-change.sh, the
+# hooks, the workflow) stay at the root; the app's own scripts live in <dir>/scripts/. `ci-sync --app-dir <dir>` writes
+# it. Empty or absent: the root.
+# CI_APP_DIR=
+#
+# What counts as content: shell `case` globs, space separated, `*` crosses `/`. A change that is only content never
+# starts a run (the `paths` filter in .github/workflows/ci.yml says the same) and needs no fresh CI to deploy
+# (scripts/ci-green.sh). CI_KEEP wins over CI_SKIP: Markdown a build, a test or a content collection reads is code.
+# Keep the workflow's `paths` list in step with these two; tests/new-app.sh in claude-computer checks the templates.
+CI_SKIP='*.md docs/*'
+CI_KEEP='docs/methodology.md docs/legal/* src/* public/* tests/* .github/*'
+#
+# The paths a change must pass mutate-review before it merges (space separated globs). Empty: none yet.
+CORE_PATHS=''
+#
+# The time budgets scripts/test-budget.mjs reports (docs/TESTING.md, "Speed and reliability"): seconds per unit file, per
+# integration file and for the whole run, and which files are integration (space separated globs; `**` crosses `/`).
+# `just test` enforces them on the Mac and CI only prints them. These are the defaults; uncomment one to change it.
+# A file that is slow on purpose says so in its first lines: `// budget: breadth — <why>`.
+# TEST_BUDGET_UNIT_S=1
+# TEST_BUDGET_INTEGRATION_S=10
+# TEST_BUDGET_RUN_S=60
+# CI_INTEGRATION_GLOB='test/integration/** **/*.int.test.*'

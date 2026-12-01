@@ -1,61 +1,116 @@
-name: CI
+# CI is one job (docs/CI.md, fleet-ci 2): the test-change check, lint, typecheck, unit, the Python pipeline checks,
+# build, then the end-to-end suite on that build. Hand-merged from the fleet template (ci-sync, 2026-12-01). What
+# differs from the template, and why:
+#   - the Python pipeline (uv, ruff, pytest) runs in the same job;
+#   - the WHOLE Playwright suite runs here, chromium only: no spec carries `@critical` yet, and this repo deploys
+#     from CI (deploy.yml runs on a green `ci` push to main) rather than by `just deploy` with the suite on the Mac;
+#   - no scripts/dev-vars.sh step: the app has no local Worker bindings for the build.
+# deploy.yml listens for this workflow by its name, `ci`: keep it.
+#
+# Content never starts a run: the `paths` list below excludes Markdown and docs/ and re-includes what code reads
+# (src/ and public/ hold Markdown the app renders). It says what CI_SKIP and CI_KEEP in .github/ci/config say; keep the
+# two in step. docs/methodology.md and docs/legal/ are rendered by the app, so they are re-included too.
+name: ci
 
 on:
   push:
-    branches: ["main"]
+    branches: [main]
+    paths:
+      - "**"
+      - "!**/*.md"
+      - "!docs/**"
+      - "docs/methodology.md"
+      - "docs/legal/**"
+      - "src/**"
+      - "public/**"
+      - "tests/**"
+      - ".github/**"
   pull_request:
+    paths:
+      - "**"
+      - "!**/*.md"
+      - "!docs/**"
+      - "docs/methodology.md"
+      - "docs/legal/**"
+      - "src/**"
+      - "public/**"
+      - "tests/**"
+      - ".github/**"
+  workflow_dispatch:
+
+# issues: write is for the one step that reports a flaky test (scripts/flaky-report.sh).
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  web:
+  check:
     runs-on: ubuntu-latest
+    # 10 minutes for the checks and 30 for the full end-to-end suite under software WebGL (~20 min today).
+    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Test-change check
+        run: scripts/test-change.sh "$BASE" "$HEAD_SHA"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: pnpm/action-setup@v6
         with:
           version: 10
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
-
-  python:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
+      - run: pnpm install --frozen-lockfile
       - run: uv sync --locked
+      - run: pnpm lint
+      - run: pnpm typecheck
       - run: uv run ruff check scripts tests
       - run: uv run ruff format --check scripts tests
+      - run: pnpm test --reporter=default --reporter=junit --outputFile.junit="$RUNNER_TEMP/vitest.xml"
+      - run: node scripts/test-budget.mjs --junit "$RUNNER_TEMP/vitest.xml"
       - run: uv run python -m pytest tests/python -q
-
-  e2e:
-    needs: web
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm build
-      - run: CI=1 pnpm test:e2e
-      - uses: actions/upload-artifact@v4
-        if: failure()
+      - id: pw
+        run: echo "version=$(pnpm exec playwright --version | awk '{print $NF}')" >> "$GITHUB_OUTPUT"
+      - id: cache
+        uses: actions/cache@v6
         with:
-          name: playwright-results
-          # The list reporter writes no playwright-report/; traces and page
-          # snapshots of failed tests land in test-results/.
-          path: test-results/
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --with-deps chromium
+      - if: steps.cache.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
+      - name: End to end
+        timeout-minutes: 30
+        run: CI=1 pnpm test:e2e
+      - name: Skipped tests are listed
+        run: scripts/skip-check.sh playwright-report/results.json tests/e2e/skip-allowlist.json
+      - name: Flaky tests
+        if: always() && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        run: scripts/flaky-report.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
           retention-days: 7

@@ -14,6 +14,10 @@ export default defineConfig({
   workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
+  // CI also writes a JSON report: scripts/skip-check.sh and scripts/flaky-report.sh read it (fleet-ci 2).
+  reporter: process.env.CI
+    ? [["list"], ["json", { outputFile: "playwright-report/results.json" }]]
+    : "list",
   use: { baseURL: BASE_URL, trace: "on-first-retry" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {

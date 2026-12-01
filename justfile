@@ -1,7 +1,9 @@
 # justfile — setup / test / lint / run are the contract every repo keeps (~/claude-computer/docs/DEV-GUIDELINES.md).
-# The recipes mirror CI (.github/workflows/ci.yml). Deploys happen on push to main (Vercel), not from here.
+# The recipes mirror CI (.github/workflows/ci.yml). Deploys happen on push to main once `ci` is green (deploy.yml),
+# not from here.
 
 setup:
+    git config core.hooksPath .githooks
     pnpm install
     uv sync
 
@@ -15,8 +17,8 @@ build:
 
 # Vitest unit tests and the Python pipeline tests. Playwright e2e is separate: `pnpm test:e2e`.
 test:
-    pnpm test
-    uv run python -m pytest tests/python -q
+    heavy -- pnpm test
+    heavy -- uv run python -m pytest tests/python -q
 
 # ESLint, tsc, ruff (check and format), and the docs in the documentation standard.
 lint:

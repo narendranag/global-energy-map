@@ -1,0 +1,11 @@
+# Markdown lint and format (rumdl; DEV-GUIDELINES "Per language"). Fix with `rumdl fmt .`.
+[global]
+disable = ["MD013", "MD076", "MD033", "MD041"]
+# docs/ is checked by `docs-build --check` (its own front matter and layout), and node_modules is not ours.
+# Existing Markdown with findings when ci-sync first ran (fleet-ci); lint it with
+# `rumdl check <dir>` and remove it from here once it is clean.
+exclude = ["node_modules/**", "docs/**", "dist/**", "TASKS.md", "DESIGN.md", "LICENSE-DATA.md", "README.md", "CLAUDE.md"]
+
+[MD060]
+enabled = true
+style = "compact"

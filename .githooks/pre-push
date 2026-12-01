@@ -1,0 +1,177 @@
+#!/usr/bin/env bash
+# pre-push — check what is pushed, on the Mac, where it costs nothing, so a broken push stops here instead of
+# failing CI (docs/CI.md, "The pre-push gate"). `just setup` turns it on: git config core.hooksPath .githooks
+#
+# It checks the commit being pushed, not the working tree with its uncommitted edits: a clean worktree at the tip of
+# the last branch pushed, with `pnpm install --frozen-lockfile --offline` (then `--prefer-offline`). On it:
+#   test-change     scripts/test-change.sh on each pushed range: a commit that changes existing tests needs a
+#                   `Test-change:` trailer
+#   Markdown        rumdl check, when a *.md changed
+#   lint            pnpm lint, pnpm typecheck               (anything but content changed)
+#   unit            pnpm test; with a vitest `projects` list: the unit project only, plus the integration project's
+#                   tests related to the changed files (vitest related --passWithNoTests, at most 4 workers; above
+#                   PRE_PUSH_RELATED_MAX files they are left to CI)
+#   content schema  pnpm content:check, when package.json has it (sites)
+#   Swift app       swiftformat --lint, swiftlint --strict; the xcodebuild tests are left to CI
+# A push of content only (CI_SKIP and CI_KEEP in .github/ci/config) runs test-change and Markdown only.
+# An app in a subfolder (CI_APP_DIR in .github/ci/config): test-change and Markdown still run at the repo root, and
+# everything else (install, lint, typecheck, tests, content schema, the Swift checks) in that folder of the worktree.
+# It has a budget, PRE_PUSH_BUDGET seconds (default 30): a step that would start after it, or that is still running
+# when it ends, is reported as left to CI and never fails the push. A failing step does.
+# Never `git push --no-verify`: a refused push is a failure to fix.
+set -euo pipefail
+# The gate checks this machine's commit, here: heavy must not send its suites to another Mac (2026-12-01).
+export HEAVY_ON=local
+
+zero=0000000000000000000000000000000000000000
+remote="${1:-origin}"
+repo="$(git rev-parse --show-toplevel)"
+budget="${PRE_PUSH_BUDGET:-30}"
+related_max="${PRE_PUSH_RELATED_MAX:-50}"
+start=$SECONDS
+
+ranges="" sha="" changed=""
+while read -r lref lsha _rref rsha; do
+  [ "$lsha" = "$zero" ] && continue # deleting a remote branch
+  case "$lref" in refs/heads/*) ;; *) continue ;; esac
+  if [ "$rsha" = "$zero" ]; then # a new branch: what isn't on the remote yet
+    base="$(git merge-base "$lsha" "refs/remotes/$remote/main" 2>/dev/null || true)"
+  else
+    base="$rsha"
+  fi
+  if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+    changed="$changed$(git diff --name-only --diff-filter=ACMR "$base" "$lsha")"$'\n'
+  else
+    base=""
+    changed="$changed$(git ls-tree -r --name-only "$lsha")"$'\n'
+  fi
+  ranges="$ranges$base..$lsha"$'\n'
+  sha="$lsha"
+done
+[ -n "$sha" ] || exit 0
+changed="$(printf '%s' "$changed" | sed '/^$/d' | sort -u)"
+
+# git exports GIT_DIR (and friends) to hooks: a command that runs git in its own temp repo would otherwise act on
+# this one. Everything below uses the worktree's own directory.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
+
+tree="$(mktemp -d "${TMPDIR:-/tmp}/pre-push.XXXXXX")"
+log="$tree.log"
+cleanup() {
+  git -C "$repo" worktree remove --force "$tree" >/dev/null 2>&1 || rm -rf "$tree"
+  rm -f "$log"
+}
+trap cleanup EXIT
+git -C "$repo" worktree add --quiet --detach "$tree" "$sha"
+cd "$tree"
+
+say() { printf 'pre-push: %s\n' "$*" >&2; }
+limit="" # timeout(1) is not on a stock Mac; coreutils' is `gtimeout`
+for t in timeout gtimeout; do command -v "$t" >/dev/null 2>&1 && { limit="$t"; break; }; done
+fail=0 later=""
+app="" # the app's folder when it is not the repo root (CI_APP_DIR)
+# Test suites take turns per machine through bin/heavy when the fleet's tools are on the PATH (2026-12-01: parallel agents'
+# suites pushed mini to the edge of its 2026-11-28 crash). A wait counts against the budget; past it, CI runs them.
+heavy=()
+if command -v heavy >/dev/null 2>&1 && [ -z "${CI:-}" ]; then heavy=(heavy --); fi
+
+# step <label> <command…>: run it if the budget allows; a failure fails the push, running out of time does not.
+step() {
+  local label="$1" left rc=0
+  shift
+  left=$((budget - (SECONDS - start)))
+  if [ "$left" -le 0 ]; then
+    later="$later  $label"$'\n'
+    return 0
+  fi
+  say "$label"
+  if [ -n "$limit" ]; then "$limit" "$left" "$@" >"$log" 2>&1 || rc=$?; else "$@" >"$log" 2>&1 || rc=$?; fi
+  if [ "$rc" -eq 124 ] && [ -n "$limit" ]; then
+    later="$later  $label (still running at the budget)"$'\n'
+  elif [ "$rc" -ne 0 ]; then
+    tail -n 40 "$log" >&2
+    say "$label failed"
+    fail=1
+  fi
+}
+
+# What counts as content comes from the config; a repo without one treats every change as code.
+code=1
+if [ -f scripts/ci-lib.sh ] && [ -f .github/ci/config ]; then
+  # shellcheck source=/dev/null
+  . scripts/ci-lib.sh
+  ci_load_config
+  app="${CI_APP_DIR:-}"
+  code=0
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    if ci_is_code "$f"; then code=1; break; fi
+  done <<<"$changed"
+fi
+markdown=0
+case "$changed" in *.md*) markdown=1 ;; esac
+
+if [ -x scripts/test-change.sh ]; then
+  while IFS= read -r r; do
+    [ -n "$r" ] || continue
+    step "test-change $r" scripts/test-change.sh "${r%%..*}" "${r##*..}"
+  done <<<"$ranges"
+fi
+
+if [ "$markdown" -eq 1 ]; then
+  if command -v rumdl >/dev/null 2>&1; then
+    step "Markdown (rumdl check)" rumdl check --no-cache .
+  else
+    say "rumdl is not installed: Markdown not checked"
+  fi
+fi
+
+# The rest is the app's, and runs in its folder; `changed` stays root-relative for the content check above, and the related
+# tests are given paths relative to the app.
+app_changed="$changed"
+if [ -n "$app" ] && [ -d "$tree/$app" ]; then
+  cd "$tree/$app"
+  app_changed=""
+  while IFS= read -r f; do
+    case "$f" in "$app"/*) app_changed="$app_changed${f#"$app"/}"$'\n' ;; esac
+  done <<<"$changed"
+fi
+
+if [ "$code" -eq 1 ] && [ -f package.json ]; then
+  step "install (frozen lockfile, offline)" bash -c \
+    'pnpm install --frozen-lockfile --offline || pnpm install --frozen-lockfile --prefer-offline'
+  # Nothing after a failed install can mean anything.
+  if [ "$fail" -eq 0 ]; then
+    step "lint" pnpm lint
+    step "typecheck" pnpm typecheck
+    vitest_cfg=""
+    for c in vitest.config.*; do [ -f "$c" ] && { vitest_cfg="$c"; break; }; done
+    if [ -n "$vitest_cfg" ] && grep -q 'projects' "$vitest_cfg"; then
+      step "unit tests" ${heavy[@]+"${heavy[@]}"} pnpm exec vitest run --project unit --passWithNoTests
+      n="$(printf '%s\n' "$app_changed" | grep -c . || true)"
+      if [ "$n" -eq 0 ]; then
+        : # nothing of the app's own changed (a change to the repo's scripts/ or .github/): no related tests to find
+      elif [ "$n" -le "$related_max" ]; then
+        # shellcheck disable=SC2046 # one argument per changed file, on purpose
+        step "integration tests related to the change" ${heavy[@]+"${heavy[@]}"} pnpm exec vitest related --run --passWithNoTests \
+          --project integration --maxWorkers 4 $(printf '%s\n' "$app_changed")
+      else
+        later="$later  integration tests ($n changed files, over $related_max)"$'\n'
+      fi
+    else
+      step "tests" ${heavy[@]+"${heavy[@]}"} pnpm test
+    fi
+    if grep -q '"content:check"' package.json; then step "content schema" pnpm run content:check; fi
+  fi
+elif [ "$code" -eq 1 ] && [ -f project.yml ]; then
+  if command -v swiftformat >/dev/null 2>&1; then step "swiftformat --lint" swiftformat --lint .; fi
+  if command -v swiftlint >/dev/null 2>&1; then step "swiftlint --strict" swiftlint --strict; fi
+  later="$later  just test (xcodebuild)"$'\n'
+fi
+
+if [ -n "$later" ]; then
+  say "left to CI (the ${budget} s budget, or too big for it):"
+  printf '%s' "$later" >&2
+fi
+[ "$fail" -eq 0 ] || { say "push refused: fix the above, commit, push again (never --no-verify)"; exit 1; }
+say "ok ($((SECONDS - start)) s)"

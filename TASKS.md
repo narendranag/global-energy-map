@@ -6,7 +6,7 @@
 
 ## Now
 
-- [ ] **Run `ci-sync .`** (fleet-ci 1; fleet rule, owner 2026-11-30; first task): brings this repo's CI to `~/claude-computer/docs/CI.md`: content starts no run, one job with `@critical` E2E, the deploy gate (`just deploy` ships only `main` CI vouches for, and runs the full E2E suite on the Mac), the pre-push hook and Dependabot's grouped config. Then `just setup` (turns the hooks on), merge any `*.fleet-ci-new` by hand, add the justfile lines it lists, and tag the critical-path tests `@critical`. Commit `ci: fleet-ci 1 (ci-sync)` and push. Check that a content-only push starts no run. Last, `gh api -X PUT repos/narendranag/global-energy-map/automated-security-fixes`. The testing standard (`testing` skill) applies to the tests from here on.
+- [ ] **fleet-ci 2, the rest (owner's call):** ci-sync ran 2026-12-01 (fleet-ci 2: one `ci` job, paths filter, test-change, pre-push/pre-commit hooks, grouped Dependabot incl. uv). Not adopted, because this repo deploys from CI (deploy.yml on a green `ci` push): the `just deploy` gate with the full E2E suite on the Mac, and `@critical` tags (none exist, so CI still runs the whole suite, ~20 min). Decide: keep auto-deploy, or tag `@critical` specs and move to `just deploy` (`scripts/ci-green.sh` + `scripts/e2e-deploy.sh`, `e2e-full` recipe).
 - [ ] **Resume here:** (2026-11-28) DESIGN.md drift 1–9 fixed and deployed (d7ac2d3); Next.js 16.4.6 security bump deployed (3798e8f). Nothing half done; maplibre-gl security upgrade is first under `## Next`; wait for Narendra on the `(owner)` items: the inbound-Hormuz and coal plans under `## Next`, and the PMTiles / daily-throughput tooltip / AIS / Always-Use-HTTPS questions under `## Later`
 
 ## Next

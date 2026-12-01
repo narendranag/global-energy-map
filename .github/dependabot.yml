@@ -1,0 +1,56 @@
+# Dependabot (docs/CI.md, "Dependencies"): GitHub Actions weekly, app packages monthly with minor and patch in one
+# chore(deps) PR, security fixes in a group of their own, majors as their own PRs, and a 7-day cooldown on version
+# updates so a release that is pulled within a week never reaches us. A bot PR is a PR: it runs the PR lane, and the
+# full suite runs on the Mac at the next deploy. Playwright is pinned to the fleet's version and bumped from the
+# fleet session, so the bot leaves it alone.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore(deps)
+    ignore:
+      - dependency-name: "@playwright/test"
+      - dependency-name: "playwright"
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+        patterns: ["*"]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  # The Python build pipeline (scripts/, tests/python): security fixes and monthly minor/patch, like npm.
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+        patterns: ["*"]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]

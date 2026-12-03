@@ -6,6 +6,7 @@
 
 ## Now
 
+- [x] **After the move to the Studio** (claude-computer, 2026-12-03, from the system map): docs/02-odp-energy-context-spike.md:21 cites ~/projects/explore/open-data-platform, a path that no longer exists, and :35 'Keep ODP on mini as a discovery tool' is stale (rebuild docs/index.html:420,461 with `docs-build`). The Studio is the primary since 2026-12-02; mini and air are thin clients. Done 2026-12-03: note path and "on mini" line fixed, docs rebuilt.
 - [ ] **fleet-ci 2, the rest (owner's call):** ci-sync ran 2026-12-01 (fleet-ci 2: one `ci` job, paths filter, test-change, pre-push/pre-commit hooks, grouped Dependabot incl. uv). Not adopted, because this repo deploys from CI (deploy.yml on a green `ci` push): the `just deploy` gate with the full E2E suite on the Mac, and `@critical` tags (none exist, so CI still runs the whole suite, ~20 min). Decide: keep auto-deploy, or tag `@critical` specs and move to `just deploy` (`scripts/ci-green.sh` + `scripts/e2e-deploy.sh`, `e2e-full` recipe).
 - [ ] **Resume here:** (2026-11-28) DESIGN.md drift 1–9 fixed and deployed (d7ac2d3); Next.js 16.4.6 security bump deployed (3798e8f). Nothing half done; maplibre-gl security upgrade is first under `## Next`; wait for Narendra on the `(owner)` items: the inbound-Hormuz and coal plans under `## Next`, and the PMTiles / daily-throughput tooltip / AIS / Always-Use-HTTPS questions under `## Later`
 

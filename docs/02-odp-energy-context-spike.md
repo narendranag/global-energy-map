@@ -18,7 +18,7 @@ answers:
 
 # Spike: energy-price and flow context through OpenBB ODP
 
-Branch `spike/odp-energy-prices`, run on `mini` on 2026-10-15. Prompted by the explore note `~/projects/explore/open-data-platform/open-data-platform.md`. Its best use case was "energy price context for global-energy-map" (EIA and JODI series beside the map's volumes), scored 3/5.
+Branch `spike/odp-energy-prices`, run on `mini` on 2026-10-15. Prompted by the explore brain's note on Open Data Platform (`~/explore`, task closed 2026-10-15; the note itself is no longer kept). Its best use case was "energy price context for global-energy-map" (EIA and JODI series beside the map's volumes), scored 3/5.
 
 ## Recommendation
 
@@ -32,7 +32,7 @@ The spike's reasoning:
 - **Licensing is the wall, as it was for paid data** (`commercial-data-options.md`). Every price and traffic series here rests on vendor data: Refinitiv, Argus or Kpler. None qualifies as downloadable under `LICENSE-DATA.md`. Showing them view-only needs a yes from the IMF first, and from the IEF for JODI.
 - **The find worth keeping is IMF PortWatch's daily chokepoint transits.** It is observed traffic, by day, at exactly the chokepoints the scenarios model. It shows Hormuz tanker transits falling from about 50 a day to about 1 a day from March 2026. That is the context the scenario panel lacks. Pursue it as a **direct** ingest, with no ODP, shown view-only through the existing `ScenarioContext` pattern, after asking copyright@imf.org.
 
-Keep ODP on `mini` as a discovery tool. That is how PortWatch was found.
+Keep ODP as a discovery tool, installed on demand from the opt-in `odp` group (`uv sync --group odp`). That is how PortWatch was found.
 
 ## What was run
 

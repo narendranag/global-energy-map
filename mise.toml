@@ -1,5 +1,5 @@
 # Runtimes this repo uses. node: the major CI sets up (setup-node node-version: 22);
-# .nvmrc's 22.11.0 is too old for vite 8 / vitest 4 (needs require(esm), Node 22.12+).
+# .nvmrc says 22 too (22.11.0 was too old for vite 8 / vitest 4: they need require(esm), Node 22.12+).
 # python from .python-version; pnpm major from CI (pnpm/action-setup version: 10).
 [tools]
 node = "22"

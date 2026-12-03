@@ -70,3 +70,11 @@ data/derived/
 # OpenNext / wrangler build output
 /.open-next/
 /.wrangler/
+
+# brain files, kept out of this public repo (owner, 2026-12-03)
+/CLAUDE.md
+/TASKS.md
+/DECISIONS.md
+/work/
+/.activity/
+/.dashboard/

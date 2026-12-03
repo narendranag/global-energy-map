@@ -8,7 +8,10 @@
 # 2. Any staged sops file (a YAML file with top-level `sops:` metadata) must have every non-empty
 #    value encrypted, and anything staged under secrets/ other than README.md and
 #    secrets.example.yaml must be a sops file — a store decrypted in place loses its metadata.
-# 3. In the public template (marked by .template, which /setup deletes in an instance): no machine
+# 3. Anything staged under work/ must pass `work validate --staged` (seals, schema); refused if `work`
+#    is not on the PATH.
+# 4. A top-level TASKS.md may not be added or changed (tasks live in work/; deleting one passes).
+# 5. In the public template (marked by .template, which /setup deletes in an instance): no machine
 #    files, no store, no .sops.yaml, no backup.pub, and the example's values stay empty.
 # Self-contained (no lib/), because new apps get a copy of this file.
 set -euo pipefail
@@ -60,6 +63,25 @@ done <<EOF
 $staged
 EOF
 [ "$fail" -eq 0 ] || exit 1
+
+# Anything staged under work/ must pass `work validate --staged` (docs/WORK.md): sealed, schema-valid.
+if [ -n "$(git diff --cached --name-only -- work)" ]; then
+  if ! command -v work >/dev/null 2>&1; then
+    echo "pre-commit: work/ is staged but 'work' is not on the PATH — refusing to commit it unvalidated" >&2
+    exit 1
+  fi
+  if ! out="$(work validate --staged 2>&1)"; then
+    echo "pre-commit: work validate --staged refused work/:" >&2
+    printf '%s\n' "$out" >&2
+    exit 1
+  fi
+fi
+
+# Tasks live in work/ (docs/WORK.md): a new or changed top-level TASKS.md is refused; deleting one passes.
+if printf '%s\n' "$staged" | grep -qx 'TASKS.md'; then
+  echo "pre-commit: TASKS.md is staged, but tasks live in work/ now — add them with 'work add' instead" >&2
+  exit 1
+fi
 
 # In the public template, nothing personal: machine files other than the example, the store, the
 # generated .sops.yaml and the backup key's public half all belong in your private instance.

@@ -17,6 +17,8 @@ on:
     branches: [main]
     paths:
       - "**"
+      - "!work/**"
+      - "!.activity/**"
       - "!**/*.md"
       - "!docs/**"
       - "docs/methodology.md"
@@ -28,6 +30,8 @@ on:
   pull_request:
     paths:
       - "**"
+      - "!work/**"
+      - "!.activity/**"
       - "!**/*.md"
       - "!docs/**"
       - "docs/methodology.md"

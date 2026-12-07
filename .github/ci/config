@@ -14,7 +14,7 @@ FLEET_CI=2
 # starts a run (the `paths` filter in .github/workflows/ci.yml says the same) and needs no fresh CI to deploy
 # (scripts/ci-green.sh). CI_KEEP wins over CI_SKIP: Markdown a build, a test or a content collection reads is code.
 # Keep the workflow's `paths` list in step with these two; tests/new-app.sh in claude-computer checks the templates.
-CI_SKIP='*.md docs/*'
+CI_SKIP='*.md docs/* work/* .activity/*'
 CI_KEEP='docs/methodology.md docs/legal/* src/* public/* tests/* .github/*'
 #
 # The paths a change must pass mutate-review before it merges (space separated globs). Empty: none yet.

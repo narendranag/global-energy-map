@@ -78,14 +78,16 @@ pnpm build && CI=1 pnpm test:e2e              # Playwright against a production 
 
 ## Deploy (Cloudflare Workers)
 
-The site runs on Cloudflare Workers through OpenNext (`@opennextjs/cloudflare`); it moved from Vercel in October 2026. `wrangler.jsonc` points at `cloudflare/worker.mjs`, a thin wrapper that handles `/data/*` and `/duckdb/*` itself (year-long caching for `?v=` URLs, byte ranges, and the two DuckDB wasm modules streamed from the R2 bucket `global-energy-map-assets`, because they are over Workers' 25 MiB per-file limit) and passes everything else to Next. Every page is prerendered and served from the asset store.
+The site runs on Cloudflare Workers through [vinext](https://www.npmjs.com/package/vinext) (Next.js on Vite) and Cloudflare's `cf` CLI, with no Wrangler; it moved from Vercel in October 2026 and from OpenNext to vinext in December 2026. `cloudflare.config.ts` points at `cloudflare/worker.mjs`, a thin wrapper that handles `/data/*` and `/duckdb/*` itself (year-long caching for `?v=` URLs, byte ranges, and the two DuckDB wasm modules streamed from the R2 bucket `global-energy-map-assets`, because they are over Workers' 25 MiB per-file limit) and passes everything else to vinext. Every page is prerendered at build time (`scripts/check-prerender.mjs` fails the build if one is not) and served from the asset store.
 
 ```bash
-pnpm run preview                 # OpenNext build → wasm into the local R2 → wrangler dev on :8787
-E2E_PORT=8787 pnpm test:e2e      # the e2e suite against that local Worker
-pnpm run deploy                  # OpenNext build → wasm into R2 → wrangler deploy
+pnpm dev                         # cf dev (workerd, hot reload)
+node scripts/cloudflare/upload-duckdb-wasm.mjs --local   # the wasm into the local R2 bucket, once, for /query
+pnpm run preview                 # cf build → wasm into the local R2 → vite preview (workerd)
+CI=1 pnpm test:e2e               # the e2e suite against the production build under vite preview
+pnpm run deploy                  # cf build → wasm into R2 → cf deploy --prebuilt
 scripts/smoke/run.sh <url>       # pages, catalog sizes + sha256, Range reads, one browser check
-pnpm exec wrangler tail global-energy-map --format json   # live request log
+pnpm exec cf observability tail --worker global-energy-map   # live request log
 ```
 
 `.github/workflows/deploy.yml` does the same deploy and then runs the smoke workflow. It needs the repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The app reads no secrets at runtime.

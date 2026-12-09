@@ -67,9 +67,12 @@ data/derived/
 # agent worktrees
 .claude/worktrees/
 
-# OpenNext / wrangler build output
-/.open-next/
+# vinext / cf build output and local state (.cloudflare/state holds cf dev's R2 bucket)
+/dist/
+/.cloudflare/
+/.vinext/
 /.wrangler/
+/.open-next/
 
 # brain files, kept out of this public repo (owner, 2026-12-03)
 /CLAUDE.md

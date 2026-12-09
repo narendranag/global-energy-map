@@ -1,8 +1,8 @@
-// The Worker in front of OpenNext's Next.js handler (wrangler.jsonc `main`).
-// It runs first only for /data/* and /duckdb/* (`run_worker_first`), and does
-// for those static files what next.config.ts's headers() did on Vercel — see
-// src/lib/edge/static.ts. Everything else goes to Next unchanged.
-import nextHandler from "../.open-next/worker.js";
+// The Worker in front of vinext's Next.js handler (cloudflare.config.ts `entrypoint`).
+// It answers /data/* and /duckdb/* itself, doing for those static files what
+// next.config.ts's headers() did on Vercel — see src/lib/edge/static.ts.
+// Everything else goes to vinext unchanged.
+import nextHandler from "vinext/server/fetch-handler";
 import {
   WORKER_FIRST_PREFIXES,
   cacheControlFor,
@@ -57,7 +57,7 @@ const worker = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     // DEV-GUIDELINES "HTTPS": plain http gets a 301, here rather than the zone-wide
-    // Always Use HTTPS setting. wrangler dev (localhost) stays on http.
+    // Always Use HTTPS setting. cf dev (localhost) stays on http.
     if (url.protocol === "http:" && !isLocal(url.hostname)) {
       url.protocol = "https:";
       return Response.redirect(url.toString(), 301);

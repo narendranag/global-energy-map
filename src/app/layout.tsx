@@ -1,22 +1,13 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import { GoogleTagManager } from "@/components/analytics/GoogleTagManager";
 import { AppErrorBoundary } from "@/components/errors/AppErrorBoundary";
 import { GlobalErrorListener } from "@/components/errors/GlobalErrorListener";
 import { AUTHOR_NAME, AUTHOR_URL, PRACTICE_NAME } from "@/components/ui/provenance";
+// Geist, self-hosted from the bundle: vinext's next/font/google would load it from Google at
+// runtime, a third-party host the privacy notice does not list.
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
 import "./globals.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-  display: "swap",
-});
 
 const SITE_NAME = "Global Energy Map";
 const SITE_DESCRIPTION =
@@ -44,10 +35,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
+    <html lang="en" className="h-full antialiased">
       <body className="flex min-h-full flex-col font-sans text-ink">
         <AppErrorBoundary>{children}</AppErrorBoundary>
         <GlobalErrorListener />

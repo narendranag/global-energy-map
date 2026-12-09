@@ -22,8 +22,12 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     // CI runs a production build ahead of the suite (see .github/workflows/ci.yml)
-    // and serves it with `next start`; locally we keep hot-reloading `next dev`.
-    command: process.env.CI ? `pnpm start -p ${PORT}` : `pnpm dev -p ${PORT}`,
+    // and serves it in workerd with `vite preview`; locally we keep hot-reloading
+    // `cf dev`. Both read the DuckDB wasm from the local R2 bucket, which
+    // `node scripts/cloudflare/upload-duckdb-wasm.mjs --local` fills.
+    command: process.env.CI
+      ? `pnpm start --port ${PORT} --strictPort`
+      : `pnpm dev -- --port ${PORT} --strictPort`,
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

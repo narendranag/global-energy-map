@@ -1,9 +1,14 @@
-import fs from "node:fs/promises";
-import path from "node:path";
 import Link from "next/link";
 import { renderDoc } from "@/app/methodology/markdown";
 import { PROSE } from "./prose";
 import { SiteFooter } from "./SiteFooter";
+
+// Bundled at build time: the Worker has no filesystem to read docs/ from.
+const DOCS = import.meta.glob<string>("../../../docs/legal/{terms,privacy}.md", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
 
 const CRUMB = "text-link underline-offset-2 hover:text-link-hover hover:underline";
 
@@ -11,8 +16,9 @@ const CRUMB = "text-link underline-offset-2 hover:text-link-hover hover:underlin
  * A legal page rendered at build time from `docs/legal/<file>.md` (the repo
  * copy is the source of truth, so its git history is the change log).
  */
-export async function LegalDoc({ file, title }: { file: "terms" | "privacy"; title: string }) {
-  const md = await fs.readFile(path.join(process.cwd(), "docs", "legal", `${file}.md`), "utf8");
+export function LegalDoc({ file, title }: { file: "terms" | "privacy"; title: string }) {
+  const md = DOCS[`../../../docs/legal/${file}.md`];
+  if (md === undefined) throw new Error(`docs/legal/${file}.md is missing`);
   const { segments } = renderDoc(md);
   return (
     <div className="w-full bg-white text-ink">

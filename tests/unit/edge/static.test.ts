@@ -54,17 +54,23 @@ describe("parseRange", () => {
   });
 });
 
-describe("wrangler.jsonc", () => {
-  const wrangler = readFileSync(path.join(root, "wrangler.jsonc"), "utf8");
+describe("cloudflare.config.ts", () => {
+  const config = readFileSync(path.join(root, "cloudflare.config.ts"), "utf8");
+  const runWorkerFirst = /runWorkerFirst:\s*\[([^\]]*)\]/.exec(config)?.[1] ?? "";
 
-  it("runs the Worker first for exactly the prefixes it handles", () => {
-    for (const p of WORKER_FIRST_PREFIXES) expect(wrangler).toContain(`"${p}*"`);
+  it("runs the Worker first for the prefixes it handles", () => {
+    // vinext needs the Worker first for every page ("/*"); only hashed build output is excluded,
+    // and nothing may exclude /data or /duckdb.
+    expect(runWorkerFirst).toContain('"/*"');
+    for (const p of WORKER_FIRST_PREFIXES) expect(runWorkerFirst).not.toContain(`"!${p}`);
   });
 
   it("names the @duckdb/duckdb-wasm version in package.json", () => {
     const pkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")) as {
       dependencies: Record<string, string>;
     };
-    expect(wrangler).toContain(`"DUCKDB_WASM_VERSION": "${pkg.dependencies["@duckdb/duckdb-wasm"] ?? ""}"`);
+    expect(config).toContain(
+      `DUCKDB_WASM_VERSION: bindings.text("${pkg.dependencies["@duckdb/duckdb-wasm"] ?? ""}")`,
+    );
   });
 });

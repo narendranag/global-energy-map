@@ -6,8 +6,8 @@
  * On Vercel, `next.config.ts` set these headers. On Workers the files in
  * `public/` are served from the asset store before Next ever runs, so its
  * `headers()` never sees them, and `_headers` cannot match on a query string.
- * The Worker therefore runs first for these two paths (`run_worker_first` in
- * wrangler.jsonc) and applies the same rule: a versioned URL (`?v=`) names
+ * The Worker therefore handles these two paths itself (it runs first for every
+ * path under vinext: `runWorkerFirst` in cloudflare.config.ts) and applies the same rule: a versioned URL (`?v=`) names
  * immutable bytes and is cached for a year; the same path without it
  * revalidates every time.
  */
@@ -15,7 +15,7 @@
 export const IMMUTABLE = "public, max-age=31536000, immutable";
 export const REVALIDATE = "public, max-age=0, must-revalidate";
 
-/** Path prefixes the Worker handles before the asset store. Keep in sync with `run_worker_first`. */
+/** Path prefixes the Worker answers itself, before vinext. `runWorkerFirst` must not exclude them. */
 export const WORKER_FIRST_PREFIXES = ["/data/", "/duckdb/"] as const;
 
 export function cacheControlFor(url: URL): string {

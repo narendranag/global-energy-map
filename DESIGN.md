@@ -27,7 +27,7 @@ Defined on `:root` in `src/app/globals.css` and exposed to Tailwind v4 through `
 
 Use the tokens, not raw slate: `text-ink` for text that slate-800/900 used to carry, `text-ink-muted` for slate-600/700, `border-panel-border` for slate-200/300 borders (2026-11-28; a handful of raw slate remains in ModeTabs, SearchBox and a few controls, and moves to tokens when those files are next touched). Tailwind's default scales stay for what has no token: slate backgrounds (`bg-slate-50/100` for hover and code), sky for a selected row or chip (`bg-sky-100`, `text-sky-900`) and the "live" badge, amber for attention (`bg-amber-50`, `border-amber-600`, `text-amber-900`), emerald for a confirmation (`text-emerald-800`, the "copied" status; `bg-emerald-100 text-emerald-900` for a downloadable badge), red for an error box (`border-red-300 bg-red-50`).
 
-Text contrast: at least 4.5:1 composited over black (the worst case for a translucent panel); `slate-500` fails; `ink-subtle` is the lightest text allowed. Tested by `tests/e2e/a11y.spec.ts` (axe, zero serious/critical).
+Text contrast: at least 4.5:1 composited over black (the worst case for a translucent panel); `slate-500` fails; `ink-subtle` is the lightest text allowed. Not tested automatically since the 2026-12-10 test prune removed `a11y.spec.ts`: check with axe by hand after a visual change.
 
 ### Map palette
 

@@ -4,8 +4,8 @@ import { countryAnchor } from "./country-anchors";
  *
  * `decodeAppState` has to validate `focus=` synchronously — long before
  * `countries.geojson` has been fetched — so the polygon set is mirrored here
- * as a literal. `tests/unit/geo/iso3.test.ts` reads the shipped GeoJSON and
- * fails if the two drift; regenerate with
+ * as a literal. Nothing checks the two for drift (that test went in the
+ * 2026-12-10 prune), so regenerate after any change to the GeoJSON with
  *
  *     node -e "const fs=require('fs');console.log(JSON.parse(fs.readFileSync('public/data/countries.geojson','utf8')).features.map(f=>f.properties.iso3).sort().join(' '))"
  *
@@ -46,8 +46,8 @@ export const NATURAL_EARTH_ISO3: readonly string[] = [
  * the polygon (and therefore to a focusable selection). Both are the identity
  * for every other code, including those with no polygon at all (SGP, HKG, …).
  *
- * `tests/unit/geo/iso3-alias.test.ts` reads the shipped BACI file and fails
- * if any focusable code stops resolving.
+ * After a BACI refresh, check that every focusable code still resolves
+ * (no test checks it since the 2026-12-10 prune).
  */
 const NE_TO_DATA: Readonly<Record<string, string>> = { SDS: "SSD", PSX: "PSE" };
 const DATA_TO_NE: Readonly<Record<string, string>> = { SSD: "SDS", PSE: "PSX" };

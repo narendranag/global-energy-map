@@ -12,7 +12,7 @@
  * it down, and when both are in play the two effects pull opposite ways and
  * the honest answer is that it can land either side.
  *
- * Pure. Unit-tested in `tests/unit/country/exposure-note.test.ts`.
+ * Pure.
  */
 
 export interface ScenarioAdjustment {

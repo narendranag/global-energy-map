@@ -5,7 +5,7 @@
 #   (none)       run `playwright test` with E2E_DEPLOY=1, unless this commit already passed (the stamp)
 #   --force      run even when the stamp says it passed (`just e2e-full` uses it)
 #   --skip-e2e   the owner's alone: refused in a Claude Code session (CLAUDECODE is set). Prints a loud line and
-#                records E2E=skipped, so the deploy passes `--var E2E_STATUS:skipped` to wrangler and ops-check can
+#                records E2E=skipped, so the deploy can mark the version E2E_STATUS=skipped and ops-check can
 #                report a production build shipped without the suite.
 #
 # Deploy mode (playwright.config.ts): a fresh server on its own port E2E_PORT (default 4319), never one already

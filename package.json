@@ -5,36 +5,40 @@
   "scripts": {
     "copy-duckdb": "node scripts/copy-duckdb.mjs",
     "predev": "node scripts/copy-duckdb.mjs",
-    "dev": "next dev",
+    "dev": "cf dev",
     "prebuild": "node scripts/copy-duckdb.mjs",
-    "build": "next build",
-    "start": "next start",
+    "build": "cf build && node scripts/cloudflare/prepare-assets.mjs && node scripts/check-prerender.mjs",
+    "start": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "cf:build": "opennextjs-cloudflare build && node scripts/cloudflare/prepare-assets.mjs",
-    "preview": "pnpm run cf:build && node scripts/cloudflare/upload-duckdb-wasm.mjs --local && opennextjs-cloudflare preview",
-    "deploy": "pnpm run cf:build && node scripts/cloudflare/upload-duckdb-wasm.mjs && opennextjs-cloudflare deploy"
+    "preview": "pnpm run build && node scripts/cloudflare/upload-duckdb-wasm.mjs --local && vite preview",
+    "deploy": "pnpm run build && node scripts/cloudflare/upload-duckdb-wasm.mjs && cf deploy --prebuilt"
   },
   "dependencies": {
     "@deck.gl/core": "^9.3.2",
     "@deck.gl/layers": "^9.3.2",
     "@deck.gl/mapbox": "^9.3.2",
     "@duckdb/duckdb-wasm": "1.33.1-dev45.0",
-    "@opennextjs/cloudflare": "^1.20.12",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "@vinext/cloudflare": "^1.5.1",
     "apache-arrow": "^21.1.0",
     "fzstd": "0.1.1",
     "hyparquet": "1.30.1",
     "maplibre-gl": "^5.24.1",
     "marked": "^18.0.12",
     "next": "16.4.6",
-    "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-server-dom-webpack": "^19.3.1",
+    "vinext": "^1.4.8"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
+    "@cloudflare/vite-plugin": "2.0.1",
     "@playwright/test": "1.63.0",
     "@tailwindcss/postcss": "^4.3.0",
     "@testing-library/jest-dom": "^6.9.1",
@@ -44,14 +48,16 @@
     "@types/react": "^19.2.15",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.2",
+    "@vitejs/plugin-rsc": "^0.5.41",
     "@vitest/coverage-v8": "^4.1.12",
+    "cf": "1.0.0",
     "eslint": "^9.39.4",
     "eslint-config-next": "16.4.6",
     "jsdom": "^29.1.1",
     "tailwindcss": "^4.3.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.60.0",
-    "vitest": "^4.1.12",
-    "wrangler": "^4.151.2"
+    "vite": "^8.4.0",
+    "vitest": "^4.1.12"
   }
 }

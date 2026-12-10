@@ -1,4 +1,4 @@
-# Deploy to Cloudflare Workers (OpenNext), then smoke-test what was deployed.
+# Deploy to Cloudflare Workers (vinext, `cf deploy`; no Wrangler), then smoke-test what was deployed.
 # Runs only after CI is green on a push to main, and deploys that exact commit
 # (DEV-GUIDELINES "CI": deploy waits for green CI on the commit it ships).
 # Smoke targets vars.SMOKE_PRODUCTION_URL, else the workers.dev address.
@@ -34,6 +34,7 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CF_SEND_TELEMETRY: "false"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,7 +50,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint && pnpm typecheck && pnpm test
-      # cf:build → the DuckDB wasm into R2 → wrangler deploy (package.json "deploy").
+      # cf build (vinext) → the DuckDB wasm into R2 (`cf r2 objects put`) → cf deploy --prebuilt (package.json "deploy").
+      # cf is pinned in package.json and reads the token and account from the environment.
       - run: pnpm run deploy
 
   smoke:

@@ -4,7 +4,8 @@
 #   - the Python pipeline (uv, ruff, pytest) runs in the same job;
 #   - the WHOLE Playwright suite runs here, chromium only: no spec carries `@critical` yet, and this repo deploys
 #     from CI (deploy.yml runs on a green `ci` push to main) rather than by `just deploy` with the suite on the Mac;
-#   - no scripts/dev-vars.sh step: the app has no local Worker bindings for the build.
+#   - no scripts/dev-vars.sh step: the app has no secrets. Its one local binding, the R2 bucket that serves the
+#     DuckDB wasm, is filled by `upload-duckdb-wasm.mjs --local` before the suite (cf's local state, no credentials).
 # deploy.yml listens for this workflow by its name, `ci`: keep it.
 #
 # Content never starts a run: the `paths` list below excludes Markdown and docs/ and re-includes what code reads
@@ -97,6 +98,10 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
       - if: steps.cache.outputs.cache-hit == 'true'
         run: pnpm exec playwright install-deps chromium
+      # The e2e server is `vite preview` (workerd); /query reads the DuckDB wasm from the local R2 bucket.
+      - run: node scripts/cloudflare/upload-duckdb-wasm.mjs --local
+        env:
+          CF_SEND_TELEMETRY: "false"
       - name: End to end
         timeout-minutes: 30
         run: CI=1 pnpm test:e2e

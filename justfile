@@ -7,13 +7,20 @@ setup:
     pnpm install
     uv sync
 
+# vinext dev server in workerd (`cf dev`). /query needs the wasm in the local R2 bucket once:
+# node scripts/cloudflare/upload-duckdb-wasm.mjs --local
 dev:
     pnpm dev
 
 run: dev
 
+# vinext build (`cf build`), the wasm left out of the assets, then the prerender check.
 build:
     pnpm build
+
+# The production build served under workerd (vite preview): the local Worker test.
+preview:
+    pnpm run preview
 
 # Vitest unit tests and the Python pipeline tests. Playwright e2e is separate: `pnpm test:e2e`.
 test:

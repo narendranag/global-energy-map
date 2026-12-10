@@ -1,5 +1,5 @@
-import fs from "node:fs/promises";
-import path from "node:path";
+// Bundled at build time: the Worker has no filesystem to read docs/ from.
+import methodologyMd from "../../../docs/methodology.md?raw";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -211,9 +211,8 @@ function Toc({ items }: { items: readonly TocItem[] }) {
   );
 }
 
-export default async function MethodologyPage() {
-  const md = await fs.readFile(path.join(process.cwd(), "docs", "methodology.md"), "utf8");
-  const { segments, toc } = renderDoc(md);
+export default function MethodologyPage() {
+  const { segments, toc } = renderDoc(methodologyMd);
 
   return (
     <div className="w-full bg-white text-ink">

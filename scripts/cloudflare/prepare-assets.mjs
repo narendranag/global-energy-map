@@ -1,19 +1,19 @@
 #!/usr/bin/env node
-// After `opennextjs-cloudflare build`: the asset-store files that only Workers reads.
-//   .assetsignore  the DuckDB wasm modules (over the 25 MiB per-asset limit; served from R2)
-//   _headers       /_next/static/* is content-hashed, so cache it for a year
-// Written into .open-next/assets/ rather than public/, so `next dev` never serves them.
-import { existsSync, writeFileSync } from "node:fs";
+// After `cf build`: keep the DuckDB wasm modules out of the asset upload. They are over the 25 MiB
+// per-asset limit and are served from R2 instead (cloudflare/worker.mjs). vinext writes the
+// .assetsignore; this adds to it. (vinext also writes _headers for the hashed /_next/static/*.)
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const dir = join(process.cwd(), ".open-next", "assets");
+const dir = join(process.cwd(), ".cloudflare", "output", "v1", "workers", "default", "assets");
+const ignore = join(dir, ".assetsignore");
 if (!existsSync(dir)) {
-  console.error("prepare-assets: .open-next/assets is missing; run `opennextjs-cloudflare build` first");
+  console.error("prepare-assets: the build output is missing; run `cf build` first");
   process.exit(1);
 }
-writeFileSync(join(dir, ".assetsignore"), "duckdb/*.wasm\n");
-writeFileSync(
-  join(dir, "_headers"),
-  "/_next/static/*\n  Cache-Control: public, max-age=31536000, immutable\n",
-);
-console.log("prepare-assets: wrote .assetsignore and _headers");
+const line = "duckdb/*.wasm";
+const current = existsSync(ignore) ? readFileSync(ignore, "utf8") : "";
+if (!current.split("\n").includes(line)) {
+  appendFileSync(ignore, `${current === "" || current.endsWith("\n") ? "" : "\n"}# Served from R2 (cloudflare/worker.mjs)\n${line}\n`);
+}
+console.log("prepare-assets: duckdb/*.wasm left out of the asset upload");

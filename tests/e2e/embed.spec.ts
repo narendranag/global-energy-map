@@ -149,7 +149,10 @@ test.describe("embed mode", () => {
     // nothing inside it ever appears. Loading the app's own origin first,
     // then writing the iframe with `setContent` (which keeps the current URL,
     // only replacing the document), gives the relative `src` a real base.
-    await page.goto(baseURL ?? "/");
+    // Wait for that page to hydrate first: vinext hydrates after `load`, and a
+    // document swapped out mid-hydration makes React re-render the root over it,
+    // iframe and all.
+    await gotoReady(page, baseURL ?? "/");
     await page.setContent(
       '<iframe src="/?embed=1" title="Global Energy Map" style="width:800px;height:600px;border:0"></iframe>',
     );

@@ -175,8 +175,8 @@ export interface Positioned {
 /**
  * Attach exporter/importer anchor coordinates (`country-anchors.ts`); a pair
  * whose exporter or importer has no anchor is dropped. As of 2026-09-19 every
- * code that appears in `trade_flow.parquet` has one (see
- * `tests/unit/geo/country-anchors.test.ts`), so this is a defensive filter,
+ * code that appears in `trade_flow.parquet` had one (no test checks this since
+ * the 2026-12-10 test prune), so this is a defensive filter,
  * not an expected loss.
  */
 export function positionPairs<T extends TradeFlowPair>(pairs: readonly T[]): (T & Positioned)[] {

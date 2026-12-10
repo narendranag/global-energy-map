@@ -45,8 +45,7 @@
  * Territory anchors (no Natural Earth polygon) are each territory's capital
  * or largest settlement — plausible without being load-bearing for any
  * specific route, since none of these carry the top-N pairs (only Singapore,
- * Bahrain, Hong Kong and Malta appear in a top-150 pair, per
- * `tests/unit/geo/country-anchors.test.ts`).
+ * Bahrain, Hong Kong and Malta appeared in a top-150 pair as of 2026-09-19).
  */
 
 export const COUNTRY_ANCHORS: Readonly<Record<string, readonly [number, number]>> = {

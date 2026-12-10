@@ -24,7 +24,7 @@ test.describe("URL state", () => {
     await gotoReady(page, "/?year=2015&commodity=gas&scenario=hormuz&layers=reserves,lng_terminals");
 
     // There is no year control any more; a pinned year shows as the "as of"
-    // chip (see as-of.spec.ts), which is what proves the link's year decoded.
+    // chip, which is what proves the link's year decoded.
     await expect(page.getByTestId("as-of-chip")).toContainText("As of 2015");
     await expect(page.getByRole("button", { name: "Gas" })).toHaveAttribute("aria-pressed", "true");
     // A URL without `mode` decodes as Infrastructure; its scenario still shows the panel.

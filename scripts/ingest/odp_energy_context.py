@@ -21,8 +21,7 @@ Everything lands in one long table, ``ENERGY_CONTEXT_COLUMNS``, so a loader on
 the app side would read one file the way ``loadGasStorageByCountry`` does and
 key on ``iso3`` (country panel) or ``scenario_id`` (scenario panel's context
 block). The pure ``tidy_*`` functions take the DataFrames ODP returns and need
-neither ODP nor the network, which is what the tests exercise against the
-fixture in ``tests/python/fixtures/odp/``.
+neither ODP nor the network.
 
 ODP is an opt-in dependency group (~700 MB), so CI never installs it:
 

@@ -490,13 +490,8 @@ real pull:
 <li>Saudi crude was 8,135 kb/d in July 2026, 9% below its 12-month
 mean.</li>
 </ul></li>
-<li><strong>Tests:</strong>
-<code>tests/python/test_odp_energy_context.py</code>, 9 tests on a
-<strong>synthetic</strong> fixture
-(<code>tests/python/fixtures/odp/</code>). It keeps the real columns,
-codes, names and dates, but every value is invented, because no series
-here is cleanly redistributable. The tests need neither ODP nor the
-network.</li>
+<li><strong>Tests:</strong> none. The 9 tests on a synthetic fixture
+were deleted in the 2026-12-10 test prune.</li>
 <li><strong>Incidental fix:</strong> the <code>odp</code> group installs
 plotly, whose <code>.venv/.../plotly.min.js</code> exhausted ESLint's
 heap. <code>.venv/</code> is now in <code>eslint.config.mjs</code>'s

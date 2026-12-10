@@ -42,7 +42,7 @@ Keep ODP as a discovery tool, installed on demand from the opt-in `odp` group (`
   - Brent averaged $102/bbl in September 2026 (IMF), 28% above its 12-month mean.
   - Hormuz tanker transits were 1 a day on 11 Oct.
   - Saudi crude was 8,135 kb/d in July 2026, 9% below its 12-month mean.
-- **Tests:** `tests/python/test_odp_energy_context.py`, 9 tests on a **synthetic** fixture (`tests/python/fixtures/odp/`). It keeps the real columns, codes, names and dates, but every value is invented, because no series here is cleanly redistributable. The tests need neither ODP nor the network.
+- **Tests:** none. The 9 tests on a synthetic fixture were deleted in the 2026-12-10 test prune.
 - **Incidental fix:** the `odp` group installs plotly, whose `.venv/.../plotly.min.js` exhausted ESLint's heap. `.venv/` is now in `eslint.config.mjs`'s ignores. That fix is worth keeping whatever happens to the spike.
 
 | Source (ODP call) | Series | Key | Latest point on 15 Oct | Result |

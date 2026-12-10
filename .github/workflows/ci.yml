@@ -7,6 +7,8 @@
 #   - no scripts/dev-vars.sh step: the app has no secrets. Its one local binding, the R2 bucket that serves the
 #     DuckDB wasm, is filled by `upload-duckdb-wasm.mjs --local` before the suite (cf's local state, no credentials).
 # deploy.yml listens for this workflow by its name, `ci`: keep it.
+# Merge pull requests with `gh pr merge --merge`, never squash: GitHub's squash message puts a blank line before
+# Co-authored-by, which splits the trailer block, so the test-change check can't see a Test-change: line (d30a249).
 #
 # Content never starts a run: the `paths` list below excludes Markdown and docs/ and re-includes what code reads
 # (src/ and public/ hold Markdown the app renders). It says what CI_SKIP and CI_KEEP in .github/ci/config say; keep the

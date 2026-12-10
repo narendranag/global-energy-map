@@ -213,7 +213,8 @@ If you do re-ingest: the storage layer needs the EPA non-storage filter to still
 4. `uv run python -m scripts.validate.lng_t3_vs_giignl` after an LNG-T3 refresh — coverage ratios should stay in the same band (22–41 % for 2020–24); add GIIGNL's newest headline total to the script if a year was added.
 5. Scenario spot checks in the app (`pnpm dev`): Hormuz crude 2023, Hormuz LNG 2023 and Druzhba 2021 — compare the ranked importers with the previous deploy (the scenario CSV export makes this a file diff). Big moves need a reason in the changelog.
 6. `pnpm test` (unit tests import `catalog.json`) and, before merging, the e2e suite.
-7. If a source's licence changed, update `LICENSE-DATA.md`, the `license`/`redistributable` fields in `scripts/transform/build_catalog.py`, and the map footer (`src/components/ui/MapFooter.tsx`).
+7. By hand, since the 2026-12-10 test prune removed the tests that checked these: every ISO3 in `countries.geojson` still matches the literal in `src/lib/geo/iso3.ts` (the regenerate command is in its comment); every code in `trade_flow.parquet` has an anchor in `src/lib/geo/country-anchors.ts` (an unanchored pair silently drops its arc); and every focusable code still resolves through `NE_TO_DATA` in `iso3.ts` after a BACI refresh.
+8. If a source's licence changed, update `LICENSE-DATA.md`, the `license`/`redistributable` fields in `scripts/transform/build_catalog.py`, and the map footer (`src/components/ui/MapFooter.tsx`).
 
 ## Data changelog
 

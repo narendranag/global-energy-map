@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# pre-commit — block commits that contain secrets. Installed by /setup, bin/new-app and bin/new-client:
+# pre-commit — block commits that contain secrets. Installed by /setup, bin/new-app and bin/new-partner --adopt:
 #   git config core.hooksPath .githooks      (this repo)
 #   cp .githooks/pre-commit .git/hooks/      (new apps)
 #   brains-audit --install-hooks             (every brain on a machine; clones don't carry hooks)
@@ -46,7 +46,7 @@ while IFS= read -r f; do
   case "$f" in *.yaml | *.yml) ;; *) continue ;; esac
   case "$f" in secrets/secrets.example.yaml | */secrets/secrets.example.yaml) continue ;; esac
   blob="$(git show ":$f")"
-  if printf '%s\n' "$blob" | grep -q '^sops:'; then
+  if grep -q '^sops:' <<<"$blob"; then
     bad="$(printf '%s\n' "$blob" | plaintext_values | paste -sd ' ' -)"
     if [ -n "$bad" ]; then
       echo "pre-commit: $f is a sops file with plaintext values: $bad" >&2
@@ -78,7 +78,7 @@ if [ -n "$(git diff --cached --name-only -- work)" ]; then
 fi
 
 # Tasks live in work/ (docs/WORK.md): a new or changed top-level TASKS.md is refused; deleting one passes.
-if printf '%s\n' "$staged" | grep -qx 'TASKS.md'; then
+if grep -qx 'TASKS.md' <<<"$staged"; then
   echo "pre-commit: TASKS.md is staged, but tasks live in work/ now — add them with 'work add' instead" >&2
   exit 1
 fi
@@ -93,7 +93,7 @@ if [ -f .template ]; then
     echo "$bad" >&2
     exit 1
   fi
-  if printf '%s\n' "$staged" | grep -qx 'secrets/secrets.example.yaml'; then
+  if grep -qx 'secrets/secrets.example.yaml' <<<"$staged"; then
     bad="$(git show ':secrets/secrets.example.yaml' | plaintext_values | paste -sd ' ' -)"
     if [ -n "$bad" ]; then
       echo "pre-commit: secrets/secrets.example.yaml must keep every value empty: $bad" >&2

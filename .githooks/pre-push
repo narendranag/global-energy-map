@@ -6,13 +6,16 @@
 # the last branch pushed, with `pnpm install --frozen-lockfile --offline` (then `--prefer-offline`). On it:
 #   test-change     scripts/test-change.sh on each pushed range: a commit that changes existing tests needs a
 #                   `Test-change:` trailer
-#   Markdown        rumdl check, when a *.md changed
+#   Markdown        pinned rumdl check (uvx), when a *.md changed
 #   lint            pnpm lint, pnpm typecheck               (anything but content changed)
 #   unit            pnpm test; with a vitest `projects` list: the unit project only, plus the integration project's
 #                   tests related to the changed files (vitest related --passWithNoTests, at most 4 workers; above
 #                   PRE_PUSH_RELATED_MAX files they are left to CI)
 #   content schema  pnpm content:check, when package.json has it (sites)
 #   Swift app       swiftformat --lint, swiftlint --strict; the xcodebuild tests are left to CI
+#   Python app      (pyproject.toml, no package.json or project.yml) just lint, then just test, when the justfile has both
+#                   recipes; else, for a uv project (a [project] table), pinned ruff check (uvx), then uv run pytest (exit 5, no
+#                   tests, is ok); any other Python repo is told "Python lint and tests not run" and passes
 # A push of content only (CI_SKIP and CI_KEEP in .github/ci/config) runs test-change and Markdown only.
 # An app in a subfolder (CI_APP_DIR in .github/ci/config): test-change and Markdown still run at the repo root, and
 # everything else (install, lint, typecheck, tests, content schema, the Swift checks) in that folder of the worktree.
@@ -22,6 +25,10 @@
 set -euo pipefail
 # The gate checks this machine's commit, here: heavy must not send its suites to another Mac (2026-12-01).
 export HEAVY_ON=local
+
+# The gate's Python tools run at pinned versions, so a new release cannot fail a push that passed yesterday; move the pins on purpose.
+ruff_version=0.17.6
+rumdl_version=0.3.10
 
 zero=0000000000000000000000000000000000000000
 remote="${1:-origin}"
@@ -119,10 +126,10 @@ if [ -x scripts/test-change.sh ]; then
 fi
 
 if [ "$markdown" -eq 1 ]; then
-  if command -v rumdl >/dev/null 2>&1; then
-    step "Markdown (rumdl check)" rumdl check --no-cache .
+  if command -v uvx >/dev/null 2>&1; then
+    step "Markdown (rumdl check)" uvx rumdl@"$rumdl_version" check --no-cache .
   else
-    say "rumdl is not installed: Markdown not checked"
+    say "uv is not installed: Markdown not checked"
   fi
 fi
 
@@ -167,6 +174,22 @@ elif [ "$code" -eq 1 ] && [ -f project.yml ]; then
   if command -v swiftformat >/dev/null 2>&1; then step "swiftformat --lint" swiftformat --lint .; fi
   if command -v swiftlint >/dev/null 2>&1; then step "swiftlint --strict" swiftlint --strict; fi
   later="$later  just test (xcodebuild)"$'\n'
+elif [ "$code" -eq 1 ] && [ -f pyproject.toml ]; then
+  # The repo's own recipes win, when it has both (a justfile with only one falls through); `just --summary` runs nothing.
+  recipes=""
+  if command -v just >/dev/null 2>&1; then recipes=" $(just --summary 2>/dev/null | tr '\n' ' ' || true) "; fi
+  if [[ "$recipes" == *" lint "* && "$recipes" == *" test "* ]]; then
+    step "just lint" just lint
+    step "just test" ${heavy[@]+"${heavy[@]}"} just test
+  elif ! grep -q '^\[project\]' pyproject.toml; then
+    say "no justfile with lint and test recipes, and no [project] table: Python lint and tests not run"
+  elif command -v uv >/dev/null 2>&1; then
+    step "ruff check" uvx ruff@"$ruff_version" check .
+    # pytest's exit 5 is "no tests collected": not a failure for a repo that has none yet
+    step "tests" ${heavy[@]+"${heavy[@]}"} bash -c 'uv run pytest || [ $? -eq 5 ]'
+  else
+    say "uv is not installed: Python lint and tests not run"
+  fi
 fi
 
 if [ -n "$later" ]; then

@@ -156,7 +156,7 @@ cleanup() {
   local code=$?
   trap - EXIT INT TERM
   if [ -n "$run_pid" ]; then
-    kill -TERM -- "-$run_pid" 2>/dev/null && sleep 1
+    kill -TERM -- "-$run_pid" 2>/dev/null && sleep "${MUTATE_TERM_GRACE:-1}"
     kill -KILL -- "-$run_pid" 2>/dev/null || true
   fi
   if [ -n "$have_lock" ]; then
@@ -308,7 +308,7 @@ TS
       wait "$run_pid" 2>/dev/null || true
       return "$EX_FAIL"
     fi
-    sleep 2 &
+    sleep "${MUTATE_POLL_SECS:-2}" &   # MUTATE_POLL_SECS / MUTATE_TERM_GRACE: shorter only in tests
     wait $! || true
   done
   wait "$run_pid" || rc_run=$?

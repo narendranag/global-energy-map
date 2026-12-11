@@ -55,8 +55,8 @@ for c in $(git rev-list --no-merges --reverse "$range"); do
     # Weakening by addition: a new skip, `.only`, todo or xfail deletes no line, so added lines are read too.
     case "$st" in
       A | M)
-        if git diff-tree --no-commit-id -r --no-renames -p -U0 "$c" -- "$path" | grep -E '^\+[^+]' |
-          grep -qE "$SKIP_RE"; then files="$files$path (adds a skip or .only)"$'\n'; fi ;;
+        added="$(git diff-tree --no-commit-id -r --no-renames -p -U0 "$c" -- "$path" | grep -E '^\+[^+]' || true)"
+        if grep -qE "$SKIP_RE" <<<"$added"; then files="$files$path (adds a skip or .only)"$'\n'; fi ;;
     esac
   done < <(git diff-tree --no-commit-id -r --no-renames --root --name-status "$c")
   [ -n "$files" ] || continue
